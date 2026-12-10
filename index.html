@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frank · Estruturas de Dados</title>
+<meta name="claude:search" content="Frank: ambiente para aprender e executar o pseudocódigo dos slides de Estruturas de Dados: lições em sequência, editor com destaque de sintaxe, execução passo a passo com desenho da memória (nós, ponteiros, pilhas, árvores) e testes automáticos nos exercícios de fim de slide. Parecido com um playground de programação como o sgleam, com coluna de lição à esquerda e editor com console à direita.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: ferramenta de estudo para a prova
+   IDEA o playground do sgleam que a turma já usa, rodando o pseudocódigo dos slides
+   PICTURE o editor e o desenho vivo da memória (nós [info|prox] ligados por setas)
+   COLOUR fundo branco / ameixa escuro à noite, tinta quase preta, magenta #b0167f (rosa #ffaff3 à noite), verde ok, vermelho erro
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT laptop: coluna da lição 38% | bancada 62% (editor sobre painel com abas); celular: lição, editor, painel */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#1b1720);--ink:light-dark(#1f1a24,#eee9f3);--mut:light-dark(#615969,#a9a1b2);
+--linha:light-dark(#e5dfe9,#383140);--painel:light-dark(#f7f3f9,#221e28);--painel2:light-dark(#efe7f3,#2b2532);
+--acc:light-dark(#b0167f,#ffaff3);--acc-ink:light-dark(#ffffff,#2b0f25);--acc-suave:light-dark(#fbe5f2,#3b2339);
+--ok:light-dark(#17774c,#7fe3a9);--ok-suave:light-dark(#e2f4ea,#1c3428);--err:light-dark(#c22f2a,#ff8f86);--err-suave:light-dark(#fdebea,#3e2324);
+--atual:light-dark(#fff1b8,#4b4221);--k-kw:light-dark(#b0167f,#ffaff3);--k-lit:light-dark(#0a5cb0,#8fcaff);--k-str:light-dark(#17774c,#a6e3a1);
+--k-com:light-dark(#867d90,#8c8497);--k-fn:light-dark(#5a31b3,#cfb6ff);--no:light-dark(#ffffff,#2a2431);--no-borda:light-dark(#3a3240,#c9c0d3);
+--mono:'IBM Plex Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;--sans:'IBM Plex Sans',system-ui,'Segoe UI',Roboto,sans-serif;--lh:21px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip}
+button{font:inherit;color:inherit}
+code,pre,kbd{font-family:var(--mono)}
+code{font-size:.92em;background:var(--painel2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+a{color:var(--acc)}
+.topo{display:flex;align-items:center;gap:12px;height:52px;padding:0 16px;border-bottom:1px solid var(--linha);background:var(--bg);position:relative;z-index:5}
+.marca{font:600 18px/1 var(--mono);letter-spacing:-.02em;white-space:nowrap}
+.marca b{color:var(--acc);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--linha);border-radius:8px;background:var(--bg);cursor:pointer;font-size:14px;font-weight:500;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}
+.btn:focus-visible,.sym:focus-visible,.aba:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn svg{width:14px;height:14px;fill:currentColor;flex:none}
+.btn:disabled{opacity:.45;cursor:default}
+.titulo-atual{flex:1;font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.progresso{font-size:13px;color:var(--mut);white-space:nowrap}
+.progresso b{color:var(--ink)}
+.app{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);height:calc(100% - 52px)}
+.licao{overflow-y:auto;padding:22px clamp(16px,2.4vw,36px) 56px;border-right:1px solid var(--linha)}
+.licao h1{font-size:clamp(26px,2.6vw,34px);line-height:1.1;letter-spacing:-.02em;margin:6px 0 14px}
+.licao h3{font-size:18px;margin:26px 0 8px}
+.licao p,.licao li{max-width:68ch}
+.licao ul{padding-left:22px}
+.origem{font-size:13px;color:var(--mut)}
+.selos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.selo-prova{display:inline-block;background:var(--acc);color:var(--acc-ink);font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.fonte{font-size:13px;color:var(--mut)}
+.feito-selo{font-size:12px;font-weight:600;color:var(--ok);background:var(--ok-suave);padding:2px 9px;border-radius:99px}
+.enunciado{border-left:4px solid var(--acc);background:var(--acc-suave);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.enunciado .rot{font-size:13px;font-weight:600;color:var(--acc);margin-bottom:2px}
+.enunciado p{margin:0}
+.tarefa{font-size:14px;background:var(--painel);border:1px solid var(--linha);border-radius:8px;padding:10px 14px;margin:16px 0}
+.blococod{margin:14px 0;border:1px solid var(--linha);border-radius:8px;overflow:hidden;background:var(--painel)}
+.blococod.errado{border-color:var(--err)}
+.blococod .cab{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-bottom:1px solid var(--linha);font-size:12px;color:var(--mut)}
+.blococod.errado .cab{background:var(--err-suave);color:var(--err)}
+.blococod .cab span{flex:1}
+.blococod .cab .btn{height:28px;font-size:13px;padding:0 10px}
+pre.cod,pre.bibcod{margin:0;padding:10px 14px;font:14px/1.5 var(--mono);overflow-x:auto;background:none}
+.desfazer{display:flex;gap:10px;align-items:center;font-size:13px;background:var(--atual);padding:6px 12px;border-radius:8px;margin:8px 0}
+.desfazer .btn{height:28px}
+details{margin:14px 0;border:1px solid var(--linha);border-radius:8px;background:var(--bg)}
+details>summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:15px}
+details>div{padding:0 14px 12px}
+.dicas{margin:18px 0}
+.dica{background:var(--painel);border:1px solid var(--linha);border-radius:8px;padding:10px 14px;margin:8px 0;font-size:15px}
+.dica b{color:var(--acc)}
+.nav-licao{display:flex;justify-content:space-between;gap:12px;margin-top:32px;padding-top:16px;border-top:1px solid var(--linha)}
+.nav-licao .btn{max-width:48%;overflow:hidden;text-overflow:ellipsis}
+.bancada{display:flex;flex-direction:column;min-height:0;background:var(--painel)}
+.barra{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px}
+.barra .sep{flex:1}
+.syms{display:flex;gap:4px}
+.sym{height:30px;min-width:30px;padding:0 7px;border:1px solid var(--linha);border-radius:6px;background:var(--bg);font:500 14px var(--mono);cursor:pointer}
+.sym:hover{border-color:var(--acc);color:var(--acc)}
+.salvo{font-size:12px;color:var(--mut);min-width:40px}
+.confirma{display:flex;align-items:center;gap:8px;font-size:13px}
+.passos{display:none;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 12px;background:var(--atual);border-top:1px solid var(--linha)}
+.passos.on{display:flex}
+.passos .btn{height:30px;font-size:13px;padding:0 10px}
+.passos .info{flex:1 1 200px;font-size:13px;min-width:160px}
+.editor{position:relative;display:flex;flex:1 1 56%;min-height:200px;background:var(--bg);border-top:1px solid var(--linha);border-bottom:1px solid var(--linha);overflow:hidden}
+.gutter{flex:none;width:50px;overflow:hidden;background:var(--painel);border-right:1px solid var(--linha);font:12px/var(--lh) var(--mono);color:var(--mut);user-select:none}
+.gutter-in{padding:10px 0;will-change:transform}
+.gutter .n{height:var(--lh);padding-right:9px;text-align:right;cursor:pointer;position:relative}
+.gutter .n:hover{color:var(--ink)}
+.gutter .n.bp::before{content:'';position:absolute;left:7px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--err)}
+.gutter .n.atual{color:var(--ink);font-weight:600;background:var(--atual)}
+.gutter .n.erro{color:var(--err);font-weight:600}
+.area{position:relative;flex:1;overflow:hidden}
+.realce,.ta{margin:0;padding:10px 14px;font:15px/var(--lh) var(--mono);tab-size:4;white-space:pre;letter-spacing:0;font-variant-ligatures:none;border:0}
+.realce{position:absolute;top:0;left:0;min-width:100%;pointer-events:none;color:var(--ink);will-change:transform}
+.realce .l{height:var(--lh);padding-right:14px}
+.realce .l.atual{background:var(--atual);box-shadow:inset 3px 0 var(--acc)}
+.realce .l.erro{background:var(--err-suave);box-shadow:inset 3px 0 var(--err)}
+.ta{position:absolute;inset:0;width:100%;height:100%;resize:none;outline:0;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);overflow:auto}
+.ta::selection{background:color-mix(in srgb,var(--acc) 30%,transparent);-webkit-text-fill-color:transparent}
+.t-kw{color:var(--k-kw);font-weight:600}.t-lit{color:var(--k-lit)}.t-str{color:var(--k-str)}.t-num{color:var(--k-lit)}
+.t-com{color:var(--k-com);font-style:italic}.t-fn{color:var(--k-fn)}.t-def{color:var(--k-fn);font-weight:600}.t-op{color:var(--k-kw)}.t-emb{color:var(--k-lit)}
+.status{display:flex;align-items:center;gap:8px;min-height:30px;padding:4px 12px;font-size:13px;color:var(--mut);border-bottom:1px solid var(--linha)}
+.status.ok{color:var(--ok)}.status.err{color:var(--err);cursor:pointer}
+.painel{display:flex;flex-direction:column;flex:1 1 44%;min-height:170px;background:var(--bg)}
+.abas{display:flex;gap:2px;padding:0 8px;border-bottom:1px solid var(--linha);background:var(--painel)}
+.aba{border:0;background:none;padding:9px 12px 8px;font-size:14px;font-weight:500;color:var(--mut);cursor:pointer;border-bottom:2px solid transparent}
+.aba[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.aba .cont{font-size:12px;margin-left:4px;padding:0 6px;border-radius:99px;background:var(--painel2)}
+.aba .cont.ok{background:var(--ok-suave);color:var(--ok)}.aba .cont.err{background:var(--err-suave);color:var(--err)}
+.pane{display:none;flex:1;min-height:0;overflow:auto;padding:10px 14px}
+.pane.on{display:block}
+#pSaida.on{display:flex;flex-direction:column;padding:0}
+.console{flex:1;overflow:auto;padding:10px 14px;font:14px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.console .vazio,.pane .vazio{color:var(--mut);font-family:var(--sans);font-size:14px}
+.console .eco{color:var(--mut)}
+.console .res{color:var(--k-lit)}
+.console .fim{color:var(--mut);font-family:var(--sans);font-size:13px;margin-top:4px}
+.console .erro,.msg-erro{color:var(--err);background:var(--err-suave);border-radius:6px;padding:6px 10px;margin:6px 0;font-family:var(--sans);font-size:14px;white-space:normal}
+.msg-erro .pilha{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
+.lk{border:0;background:none;padding:0;color:var(--acc);text-decoration:underline;cursor:pointer;font:inherit}
+.repl{display:flex;align-items:center;gap:8px;border-top:1px solid var(--linha);padding:6px 14px;font:14px var(--mono)}
+.repl span{color:var(--acc);font-weight:600}
+.repl input{flex:1;border:0;outline:0;background:none;color:var(--ink);font:16px var(--mono);padding:4px 0}
+.testes .caso{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--linha);font-size:14px}
+.testes .ic{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.testes .ok .ic{background:var(--ok-suave);color:var(--ok)}.testes .falha .ic{background:var(--err-suave);color:var(--err)}
+.testes .nome{font-weight:600}
+.testes .det{color:var(--mut);margin-top:2px}
+.testes .falha .det{color:var(--err)}
+.banner{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border-radius:8px;margin-bottom:8px;font-weight:600}
+.banner.ok{background:var(--ok-suave);color:var(--ok)}.banner.err{background:var(--err-suave);color:var(--err)}
+.mem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;align-items:start}
+.mem h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mut)}
+.quadro{border:1px solid var(--linha);border-radius:8px;margin-bottom:10px;background:var(--bg);overflow:hidden}
+.quadro.topo-q{border-color:var(--acc)}
+.quadro .qt{display:flex;gap:8px;align-items:baseline;padding:5px 10px;background:var(--painel);font:600 13px var(--mono)}
+.quadro.topo-q .qt{background:var(--acc-suave)}
+.quadro .qt span{font:12px var(--sans);color:var(--mut)}
+.vars{width:100%;border-collapse:collapse;font:13px/1.45 var(--mono)}
+.vars th{text-align:left;font-weight:600;padding:4px 10px;width:1%;white-space:nowrap;vertical-align:top}
+.vars td{padding:4px 10px 4px 0;vertical-align:top}
+.vars tr+tr th,.vars tr+tr td{border-top:1px solid var(--linha)}
+.vars .alias{font:12px var(--sans);color:var(--mut)}
+.indef{color:var(--mut)}
+.ptr{color:var(--acc);white-space:nowrap}
+.cels{display:inline-flex;flex-wrap:wrap;gap:0;vertical-align:top}
+.cel{display:flex;flex-direction:column;align-items:center;border:1px solid var(--no-borda);margin:0 -1px -1px 0;min-width:30px}
+.cel .v{padding:2px 6px;white-space:nowrap}
+.cel .i{font-size:10.5px;color:var(--mut);border-top:1px solid var(--linha);width:100%;text-align:center}
+.cel .m{font:600 10.5px var(--sans);color:var(--acc)}
+.subreg{border-collapse:collapse;font-size:13px}
+.subreg th{font-weight:500;color:var(--mut);padding:1px 8px 1px 0;text-align:left;white-space:nowrap}
+.subreg td{padding:1px 0}
+.estr{display:flex;flex-direction:column;gap:14px}
+.cadeia-w{overflow-x:auto;padding:2px 0 6px}
+.cadeia{display:flex;align-items:flex-end;gap:0;width:max-content}
+.noc{display:flex;flex-direction:column;align-items:center}
+.noc .rot{font:600 12px var(--mono);color:var(--acc);min-height:17px;white-space:nowrap;padding:0 2px}
+.no{display:flex;border:1.5px solid var(--no-borda);border-radius:4px;background:var(--no);font:13px var(--mono)}
+.no>span{padding:4px 8px;white-space:nowrap}
+.no>span+span{border-left:1.5px solid var(--no-borda)}
+.no .pp{color:var(--mut);padding:4px 6px}
+.no.lib{border-style:dashed;border-color:var(--err);color:var(--err);background:var(--err-suave)}
+.seta{font:15px var(--mono);color:var(--mut);padding:0 4px 4px}
+.fimc{font:13px var(--mono);color:var(--mut);padding:0 2px 6px}
+.arv-w{overflow-x:auto}
+.arv-w svg{display:block}
+.arv-w text{font:13px var(--mono);fill:var(--ink)}
+.arv-w .rot{font:600 12px var(--mono);fill:var(--acc)}
+.vaz{border:1px dashed var(--err);border-radius:8px;padding:8px 10px;background:var(--err-suave)}
+.vaz h4{color:var(--err)}
+.gaveta{position:fixed;top:52px;left:0;bottom:0;width:min(400px,92vw);background:var(--bg);border-right:1px solid var(--linha);box-shadow:4px 0 24px rgba(0,0,0,.12);transform:translateX(-102%);transition:transform .18s ease;z-index:20;overflow-y:auto;padding:8px 0 40px}
+.gaveta.on{transform:none}
+.mod-t{font-size:13px;font-weight:600;color:var(--mut);padding:14px 18px 4px}
+.it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:7px 18px;font-size:14.5px;cursor:pointer}
+.it:hover{background:var(--painel)}
+.it.cur{background:var(--acc-suave);font-weight:600}
+.it .st{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--linha);display:grid;place-items:center;font-size:11px;font-weight:700}
+.it .st.feito{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.it .st.visto{border-color:var(--mut)}
+.it .tx{flex:1}
+.it .pv{font-size:11px;font-weight:600;color:var(--acc);white-space:nowrap}
+.veu{position:fixed;inset:52px 0 0 0;background:rgba(0,0,0,.18);z-index:15;display:none}
+.veu.on{display:block}
+kbd{font-size:12px;border:1px solid var(--linha);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg)}
+@media (max-width:999px){
+html,body{height:auto}
+.app{display:block;height:auto}
+.licao{border-right:0;border-bottom:1px solid var(--linha);overflow:visible}
+.editor{flex:none;height:62vh;min-height:340px}
+.painel{flex:none;height:440px}
+.mem{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:600px){
+.titulo-atual{display:none}
+.progresso{margin-left:auto}
+.barra .rotulo{display:none}
+.syms{order:5;width:100%}
+.editor{height:58vh}
+}
+@media (prefers-reduced-motion:reduce){.gaveta{transition:none}}
+</style>
+</head>
+<body>
+<header class="topo">
+  <button class="btn" id="btnMenu" aria-expanded="false" aria-controls="gaveta">☰ Lições</button>
+  <span class="marca"><b>Frank</b></span>
+  <span class="titulo-atual" id="tituloAtual"></span>
+  <span class="progresso" id="progresso"></span>
+</header>
+<nav class="gaveta" id="gaveta" aria-label="Lições e exercícios"></nav>
+<div class="veu" id="veu"></div>
+<div class="app">
+  <main class="licao" id="licao" aria-live="polite"></main>
+  <section class="bancada" aria-label="Editor">
+    <div class="barra">
+      <button class="btn pri" id="btnExec" title="Executar (Ctrl+Enter)"><svg viewBox="0 0 16 16"><path d="M4 2.5v11l9-5.5z"/></svg>Executar</button>
+      <button class="btn" id="btnPasso" title="Passo a passo (F10)"><svg viewBox="0 0 16 16"><path d="M2 3v10l7-5zM10 3h2.5v10H10z"/></svg>Passo a passo</button>
+      <button class="btn" id="btnTestar" title="Testar (Ctrl+Shift+Enter)"><svg viewBox="0 0 16 16"><path d="M6.2 11.6 2.6 8l-1.2 1.2 4.8 4.8L14.6 5.6l-1.2-1.2z"/></svg>Testar</button>
+      <div class="syms" aria-label="Inserir símbolo">
+        <button class="sym" data-s="^" title="ponteiro">^</button>
+        <button class="sym" data-s="∅" title="célula vazia (hashing)">∅</button>
+      </div>
+      <span class="sep"></span>
+      <span class="salvo" id="salvo"></span>
+      <span id="zonaReset"><button class="btn" id="btnReset" title="Voltar ao código inicial do exercício"><span class="rotulo">Código inicial</span><span aria-hidden="true">↺</span></button></span>
+      <button class="btn" id="btnCopiar" title="Copiar o código"><span class="rotulo">Copiar</span><span aria-hidden="true">⧉</span></button>
+    </div>
+    <div class="passos" id="barraPassos" role="toolbar" aria-label="Passo a passo">
+      <button class="btn" id="bpProx" title="Próxima linha (F10)">Próximo <kbd>F10</kbd></button>
+      <button class="btn" id="bpPorCima" title="Executa a chamada inteira sem entrar nela (F11)">Por cima <kbd>F11</kbd></button>
+      <button class="btn" id="bpCont" title="Continua até um ponto de parada ou o fim (F8)">Continuar <kbd>F8</kbd></button>
+      <button class="btn" id="bpVoltar" title="Volta um passo">Voltar</button>
+      <button class="btn" id="bpParar" title="Encerra o passo a passo (Esc)">Parar <kbd>Esc</kbd></button>
+      <span class="info" id="bpInfo"></span>
+    </div>
+    <div class="editor" id="editor">
+      <div class="gutter" aria-hidden="true"><div class="gutter-in" id="gutter"></div></div>
+      <div class="area">
+        <pre class="realce" id="realce" aria-hidden="true"></pre>
+        <textarea class="ta" id="ta" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Código em Frank"></textarea>
+      </div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="painel">
+      <div class="abas" role="tablist">
+        <button class="aba" role="tab" id="abaSaida" aria-selected="true" aria-controls="pSaida">Saída</button>
+        <button class="aba" role="tab" id="abaMem" aria-selected="false" aria-controls="pMem">Memória</button>
+        <button class="aba" role="tab" id="abaTestes" aria-selected="false" aria-controls="pTestes">Testes<span class="cont" id="contTestes" hidden></span></button>
+      </div>
+      <div class="pane on" id="pSaida" role="tabpanel" aria-labelledby="abaSaida">
+        <div class="console" id="console"><div class="vazio">Clique em Executar (Ctrl+Enter) para rodar o programa. O que ele escrever aparece aqui.</div></div>
+        <div class="repl"><span>›</span><input id="repl" placeholder="console: digite uma expressão e Enter (ex.: Busca(L, 20))" autocomplete="off" spellcheck="false" aria-label="Console"></div>
+      </div>
+      <div class="pane" id="pMem" role="tabpanel" aria-labelledby="abaMem"><p class="vazio">Use o Passo a passo (F10) ou Executar para ver as variáveis, os nós e os ponteiros.</p></div>
+      <div class="pane testes" id="pTestes" role="tabpanel" aria-labelledby="abaTestes"><p class="vazio">Nos exercícios, clique em Testar (Ctrl+Shift+Enter) para rodar os testes automáticos.</p></div>
+    </div>
+  </section>
+</div>
+<script src="interp.js"></script>
+<script src="licoes.js"></script>
+<script src="licoes-1.js"></script>
+<script src="licoes-2.js"></script>
+<script src="licoes-3-4.js"></script>
+<script src="licoes-5-6.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
